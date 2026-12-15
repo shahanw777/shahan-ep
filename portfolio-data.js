@@ -27,6 +27,14 @@ window.PORTFOLIO_CONFIG = {
       fit: 'contain',
       year: 'OWNER WORK',
       description: 'Original brand identity and logo mark presentation supplied by Shahan EP.'
+    },
+    {
+      id: 'proj-zoria-id-card',
+      title: 'Zoria — Brand ID Card & Lanyard',
+      category: 'Branding and Logo Design',
+      image: 'assets/projects/zoria-id-card.jpg',
+      year: 'OWNER WORK',
+      description: 'Corporate ID card and branded lanyard mockup for Zoria.'
     }
   ],
 
