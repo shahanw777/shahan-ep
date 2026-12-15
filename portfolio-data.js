@@ -18,7 +18,17 @@ window.PORTFOLIO_CONFIG = {
   //   year: '2026',
   //   description: 'Short creative notes about this artwork.'
   // }
-  OWNER_PROJECTS: [],
+  OWNER_PROJECTS: [
+    {
+      id: 'proj-zoria-logo',
+      title: 'Zoria — Brand Logo Design',
+      category: 'Branding and Logo Design',
+      image: 'assets/projects/zoria-brand-logo.png',
+      fit: 'contain',
+      year: 'OWNER WORK',
+      description: 'Original brand identity and logo mark presentation supplied by Shahan EP.'
+    }
+  ],
 
   // Curated category frames displayed while OWNER_PROJECTS is empty
   // (No invented client projects — strictly represents the 7 categories)

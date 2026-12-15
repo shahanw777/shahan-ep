@@ -154,111 +154,101 @@ document.addEventListener('DOMContentLoaded', () => {
   const renderPortfolio = () => {
     if (!portfolioGrid) return;
     const allRealProjects = getAllProjects();
-    const hasRealProjects = allRealProjects.length > 0;
+
+    const filteredReal =
+      activeCategory === 'All'
+        ? allRealProjects
+        : allRealProjects.filter((p) => p.category === activeCategory);
+
+    // Determine which categories still have no real owner projects
+    const populatedCategories = new Set(allRealProjects.map((p) => p.category));
+    const remainingSlots = config.CATEGORY_SHOWCASE_SLOTS.filter((slot) => {
+      const matchesFilter = activeCategory === 'All' || slot.category === activeCategory;
+      return matchesFilter && !populatedCategories.has(slot.category);
+    });
 
     if (ownerNoticeBanner) {
-      ownerNoticeBanner.classList.toggle('d-none', hasRealProjects);
+      const allCategoriesFilled = config.CATEGORY_SHOWCASE_SLOTS.every((s) =>
+        populatedCategories.has(s.category)
+      );
+      ownerNoticeBanner.classList.toggle('d-none', allCategoriesFilled);
     }
 
     portfolioGrid.innerHTML = '';
 
-    if (hasRealProjects) {
-      const filtered =
-        activeCategory === 'All'
-          ? allRealProjects
-          : allRealProjects.filter((p) => p.category === activeCategory);
+    // 1. Render actual owner-supplied works first
+    filteredReal.forEach((project) => {
+      const col = document.createElement('div');
+      col.className = 'col-md-6';
 
-      if (filtered.length === 0) {
-        portfolioGrid.innerHTML = `
-          <div class="col-12">
-            <div class="owner-notice-banner d-flex align-items-center gap-3">
-              <div class="owner-notice-icon">✦</div>
-              <div class="owner-notice-copy">
-                <strong>No works assigned to "${escapeHtml(activeCategory)}" yet</strong>
-                <p class="mb-0">Add projects under this category in <code>portfolio-data.js</code> or upload files via Load Owner Images.</p>
-              </div>
-            </div>
-          </div>
-        `;
-        return;
-      }
+      const card = document.createElement('article');
+      card.className = 'project-card h-100 reveal visible';
+      const isVideo = project.isVideo || (project.image && /\.(mp4|webm|mov)$/i.test(project.image));
+      const thumbFitClass = project.fit === 'contain' ? ' contain-fit' : '';
 
-      filtered.forEach((project) => {
-        const col = document.createElement('div');
-        col.className = 'col-md-6';
-
-        const card = document.createElement('article');
-        card.className = 'project-card h-100 reveal visible';
-        const isVideo = project.isVideo || (project.image && /\.(mp4|webm|mov)$/i.test(project.image));
-
-        card.innerHTML = `
-          <div class="project-thumb">
-            ${
-              isVideo
-                ? `<video src="${project.image}" muted playsinline loop preload="metadata"></video>`
-                : `<img src="${project.image}" alt="${escapeHtml(project.title)} — ${escapeHtml(project.category)}" loading="lazy" />`
-            }
-            <span class="project-overlay-pill">${escapeHtml(project.year || 'OWNER WORK')}</span>
-          </div>
-          <div class="project-meta">
-            <div>
-              <span class="project-cat-label">${escapeHtml(project.category)}</span>
-              <h3>${escapeHtml(project.title)}</h3>
-              ${project.description ? `<p>${escapeHtml(project.description)}</p>` : ''}
-            </div>
-            <span class="project-arrow" aria-hidden="true">↗</span>
-          </div>
-        `;
-
-        card.addEventListener('click', () => openLightbox(project, isVideo));
-        col.appendChild(card);
-        portfolioGrid.appendChild(col);
-      });
-    } else {
-      const slots =
-        activeCategory === 'All'
-          ? config.CATEGORY_SHOWCASE_SLOTS
-          : config.CATEGORY_SHOWCASE_SLOTS.filter((s) => s.category === activeCategory);
-
-      slots.forEach((slot) => {
-        const col = document.createElement('div');
-        col.className = 'col-md-6';
-
-        const card = document.createElement('article');
-        card.className = 'project-card h-100 reveal visible';
-        card.innerHTML = `
-          <div class="project-thumb">
-            <div class="slot-artwork-visual">
-              <div class="slot-top-row">
-                <span>${escapeHtml(slot.code)}</span>
-                <span>AWAITING OWNER ASSET</span>
-              </div>
-              <div class="slot-center-mark">${escapeHtml(slot.headline)}</div>
-              <div class="slot-bottom-hint">Drop artwork at <code>${escapeHtml(slot.suggestedPath)}</code></div>
-            </div>
-            <span class="project-overlay-pill">CATEGORY SLOT</span>
-          </div>
-          <div class="project-meta">
-            <div>
-              <span class="project-cat-label">${escapeHtml(slot.category)}</span>
-              <h3>${escapeHtml(slot.headline)}</h3>
-              <p>${escapeHtml(slot.subtitle)}</p>
-            </div>
-            <span class="project-arrow" aria-hidden="true">+</span>
-          </div>
-        `;
-
-        card.addEventListener('click', () => {
-          const fileInput = document.getElementById('projectFilesInput');
-          if (fileInput) {
-            fileInput.dataset.targetCategory = slot.category;
-            fileInput.click();
+      card.innerHTML = `
+        <div class="project-thumb${thumbFitClass}">
+          ${
+            isVideo
+              ? `<video src="${project.image}" muted playsinline loop preload="metadata"></video>`
+              : `<img src="${project.image}" alt="${escapeHtml(project.title)} — ${escapeHtml(project.category)}" loading="lazy" />`
           }
-        });
-        col.appendChild(card);
-        portfolioGrid.appendChild(col);
+          <span class="project-overlay-pill">${escapeHtml(project.year || 'OWNER WORK')}</span>
+        </div>
+        <div class="project-meta">
+          <div>
+            <span class="project-cat-label">${escapeHtml(project.category)}</span>
+            <h3>${escapeHtml(project.title)}</h3>
+            ${project.description ? `<p>${escapeHtml(project.description)}</p>` : ''}
+          </div>
+          <span class="project-arrow" aria-hidden="true">↗</span>
+        </div>
+      `;
+
+      card.addEventListener('click', () => openLightbox(project, isVideo));
+      col.appendChild(card);
+      portfolioGrid.appendChild(col);
+    });
+
+    // 2. Render awaiting-owner-asset slots for any unfilled categories
+    remainingSlots.forEach((slot) => {
+      const col = document.createElement('div');
+      col.className = 'col-md-6';
+
+      const card = document.createElement('article');
+      card.className = 'project-card h-100 reveal visible';
+      card.innerHTML = `
+        <div class="project-thumb">
+          <div class="slot-artwork-visual">
+            <div class="slot-top-row">
+              <span>${escapeHtml(slot.code)}</span>
+              <span>AWAITING OWNER ASSET</span>
+            </div>
+            <div class="slot-center-mark">${escapeHtml(slot.headline)}</div>
+            <div class="slot-bottom-hint">Drop artwork at <code>${escapeHtml(slot.suggestedPath)}</code></div>
+          </div>
+          <span class="project-overlay-pill">CATEGORY SLOT</span>
+        </div>
+        <div class="project-meta">
+          <div>
+            <span class="project-cat-label">${escapeHtml(slot.category)}</span>
+            <h3>${escapeHtml(slot.headline)}</h3>
+            <p>${escapeHtml(slot.subtitle)}</p>
+          </div>
+          <span class="project-arrow" aria-hidden="true">+</span>
+        </div>
+      `;
+
+      card.addEventListener('click', () => {
+        const fileInput = document.getElementById('projectFilesInput');
+        if (fileInput) {
+          fileInput.dataset.targetCategory = slot.category;
+          fileInput.click();
+        }
       });
-    }
+      col.appendChild(card);
+      portfolioGrid.appendChild(col);
+    });
   };
 
   filterButtons.forEach((btn) => {
